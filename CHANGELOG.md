@@ -22,6 +22,12 @@ Copyright (C) 2026 Ioannis Valasakis <tungolcild@gmail.com>
   ADR 0018 amendments 2 to 4) and the pending Glasgow-side Uni-G run.
 
 ### Added
+- **Glasgow Uni-G import (2026-12-05).** `scripts/import_unig_sheet.py` and
+  `bench_scoring.predictions_from_sheet` turn a results sheet in the readers' layout (usable/unusable
+  per lead, repeat yes/no, `GriAnalysed()` status as comment) into the common prediction schema,
+  rejecting any other value. A non-zero status is the program's repeat decision, not a run failure
+  (the frozen local-run rule). `phase_report.py` accepts runs without runtimes. Recorded in dev-log
+  ADR 0018 amendment 7.
 - **Phase 2 run (2026-11-12).** Short-set-2 sheets coded before any program ran (`--set 2s`,
   `fill_blank_codes`, `unspecified` section, never confirmed); `build_phase1.py` takes
   `--selection`/`--phase-version`; signalguard v0.2.0 and v0.3.0 scored; `weighted_endpoints`

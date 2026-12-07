@@ -166,3 +166,19 @@ MPLCONFIGDIR=/tmp/artefaux-matplotlib .venv/bin/python scripts/build_phase1.py \
 .venv/bin/python scripts/package_glasgow_pack.py \
     --tool-inputs reports/review_packs/phase2/tool_inputs --set 2 --date 2026-11-12
 ```
+
+### Glasgow Uni-G run (received 2026-12-05)
+
+Brian ran Uni-G 30.4.4 on both encrypted packs and returned one sheet per set. Each sheet is imported
+unchanged and scored like any other run (scores stay private until the coding is verified):
+
+```sh
+.venv/bin/python scripts/import_unig_sheet.py --sheet <artefaux85_set1_unig_results.csv> \
+    --phase phase1-set1-1.0 --version "30.4.4 Debug" --commit svn-tag-30.4.4 \
+    --out out/phase1/predictions/unig_brian
+.venv/bin/python scripts/reports/phase_report.py --phase phase1-set1-1.0 \
+    --predictions out/phase1/predictions --sources signalguard unig_brian --out out/phase1/report_brian
+```
+
+Set 1's signals were also in an unencrypted September export to Glasgow whose file names carry
+corpus record ids, so set 1 was recognisable there; set 2 was not. See ADR 0018 amendment 7.
