@@ -43,6 +43,7 @@ LIMB, CHEST = ("I", "II"), ("V1", "V2", "V3", "V4", "V5", "V6")
 LABELS = {
     "signalguard": "signalguard",
     "signalguard_v030": "signalguard v0.3.0",
+    "signalguard_v040": "signalguard v0.4.0",
     "unig": "Uni-G",
     "unig_brian": "Uni-G (Glasgow run)",
 }
@@ -106,8 +107,11 @@ def build(args) -> dict:
         src: read_prediction_dir(args.predictions / src, codes, bench_version=args.phase)
         for src in args.sources
     }
-    sg_borderline = read_prediction_dir(
-        args.predictions / "signalguard",
+    # The borderline row scores the signalguard run being reported, not whichever run is named
+    # "signalguard" in the predictions directory.
+    sg_source = next((s for s in args.sources if s.startswith("signalguard")), None)
+    sg_borderline = sg_source and read_prediction_dir(
+        args.predictions / sg_source,
         codes,
         bench_version=args.phase,
         unusable_labels=("borderline",),
@@ -116,6 +120,7 @@ def build(args) -> dict:
     first, second = args.sources
     out = {
         "phase": args.phase,
+        "borderline_source": sg_source,
         "coding_verified": args.coding_verified,
         "reference": {
             "lead_units_confirmed": len(ref.leads),
@@ -133,7 +138,7 @@ def build(args) -> dict:
         "sensitivity": {
             "reference_PWM_alone": {src: endpoints(p, ref_pwm) for src, p in preds.items()},
             "reference_DTC_alone": {src: endpoints(p, ref_dtc) for src, p in preds.items()},
-            "signalguard_borderline_unusable": endpoints(sg_borderline, ref),
+            "signalguard_borderline_unusable": sg_borderline and endpoints(sg_borderline, ref),
             "failures_excluded": {src: endpoints(p, ref, itd=False) for src, p in preds.items()},
             "reject_not_propagated": {
                 src: endpoints(p, ref, reject_propagates=False) for src, p in preds.items()
@@ -286,9 +291,11 @@ def markdown(r: dict) -> str:
     ):
         for src, e in s[block].items():
             lines += _endpoint_rows(f"{LABELS.get(src, src)}, {name}", e)
-    lines += _endpoint_rows(
-        "signalguard, borderline = unusable", s["signalguard_borderline_unusable"]
-    )
+    if s["signalguard_borderline_unusable"]:
+        name = LABELS.get(r["borderline_source"], r["borderline_source"])
+        lines += _endpoint_rows(
+            f"{name}, borderline = unusable", s["signalguard_borderline_unusable"]
+        )
     for src, e in s["failures_excluded"].items():
         lines += _endpoint_rows(f"{LABELS.get(src, src)}, failures excluded", e)
     for src, e in s["reject_not_propagated"].items():
