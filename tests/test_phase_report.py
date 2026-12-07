@@ -120,3 +120,16 @@ def test_a_run_without_runtimes_reports_none_and_renders(tmp_path):
     results = report.build(args)
     assert results["runs"]["unig"]["runtime_ms_median"] is None
     assert "not reported" in report.markdown(results)
+
+
+def test_borderline_row_scores_the_signalguard_version_being_reported(tmp_path):
+    report = _load_report()
+    args = _args(tmp_path)
+    # A later signalguard run that repeats nothing; the "signalguard" run (an older version)
+    # rejects REV-001 and REV-003. The borderline row must score the requested version.
+    _run_dir(args.predictions, "signalguard_v040", dict.fromkeys(CODES, False))
+    args.sources = ["signalguard_v040", "unig"]
+    results = report.build(args)
+    row = results["sensitivity"]["signalguard_borderline_unusable"]
+    assert row == results["primary"]["signalguard_v040"]
+    assert "signalguard v0.4.0, borderline = unusable" in report.markdown(results)
