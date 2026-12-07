@@ -106,3 +106,17 @@ def test_primary_endpoint_is_unchanged_and_rows_are_in_the_table(tmp_path):
     primary = results["primary"]["signalguard"]["P1_all"]["counts"]
     # P1 keeps the pre-registered rule: a rejected record counts all 8 leads unusable.
     assert primary["fp"] == 8
+
+
+def test_a_run_without_runtimes_reports_none_and_renders(tmp_path):
+    report = _load_report()
+    args = _args(tmp_path)
+    path = args.predictions / "unig" / "predictions_records.csv"
+    with path.open(newline="") as fh:
+        rows = list(csv.DictReader(fh))
+    for row in rows:
+        row["runtime_ms"] = ""
+    _write(path, RECORD_COLUMNS, rows)
+    results = report.build(args)
+    assert results["runs"]["unig"]["runtime_ms_median"] is None
+    assert "not reported" in report.markdown(results)

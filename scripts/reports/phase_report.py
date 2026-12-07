@@ -44,6 +44,7 @@ LABELS = {
     "signalguard": "signalguard",
     "signalguard_v030": "signalguard v0.3.0",
     "unig": "Uni-G",
+    "unig_brian": "Uni-G (Glasgow run)",
 }
 
 
@@ -72,7 +73,7 @@ def run_info(directory: Path) -> dict:
     manifest = json.loads((directory / "run_manifest.json").read_text())
     with (directory / "predictions_records.csv").open(newline="") as fh:
         rows = list(csv.DictReader(fh))
-    runtimes = [float(r["runtime_ms"]) for r in rows if not r["error"]]
+    runtimes = [float(r["runtime_ms"]) for r in rows if not r["error"] and r["runtime_ms"]]
     return {
         "version": manifest["version"],
         "commit": manifest["commit"],
@@ -163,6 +164,10 @@ def build(args) -> dict:
     return _clean(out)
 
 
+def _ms(value: float | None) -> str:
+    return "not reported" if value is None else f"{value:.0f}"
+
+
 def _ci(m: dict | None) -> str:
     if not m or m.get("value") is None:
         return "–"
@@ -233,7 +238,7 @@ def markdown(r: dict) -> str:
     for src, info in r["runs"].items():
         lines.append(
             f"| {LABELS.get(src, src)} | {info['version']} | `{info['commit'][:7]}` "
-            f"| {info['n_errors']} | {info['runtime_ms_median']:.0f} |"
+            f"| {info['n_errors']} | {_ms(info['runtime_ms_median'])} |"
         )
     lines += ["", "## Primary endpoints (95% CI)", "", HEAD]
     for src, e in r["primary"].items():

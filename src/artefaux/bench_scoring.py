@@ -174,6 +174,63 @@ def prediction_from_coded(response: CodedResponse, source: str) -> Prediction:
     )
 
 
+SHEET_COLUMNS = ("Blind ECG code", *DISPLAYED_LEADS, "Repeat ECG", "Comments")
+_SHEET_LEAD = {"usable": False, "unusable": True}
+_SHEET_REPEAT = {"yes": True, "no": False}
+
+
+def predictions_from_sheet(
+    sheet_rows: Iterable[Mapping[str, str]],
+    *,
+    source: str,
+    source_version: str,
+    source_commit: str,
+    bench_version: str,
+) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
+    """A program's answers returned on the readers' sheet layout, as prediction rows.
+
+    The sheet holds one row per ECG: ``usable``/``unusable`` per displayed lead, ``yes``/``no``
+    for repeat ECG and a free-text comment (for Uni-G, the ``GriAnalysed()`` return status).
+    The comment is kept in ``native_codes``. A non-zero status is the program's own analysis
+    outcome (for example no QRS detected), already expressed in its repeat answer, so it is not
+    a run failure: ``error`` stays empty. Any other cell value is rejected, never coerced.
+    Returns ``(record_rows, lead_rows)`` in ``RECORD_COLUMNS`` / ``LEAD_COLUMNS`` order.
+    """
+    records: list[dict[str, str]] = []
+    leads: list[dict[str, str]] = []
+    for i, row in enumerate(sheet_rows, start=2):
+        if tuple(row) != SHEET_COLUMNS:
+            raise ValueError(f"sheet columns must be {SHEET_COLUMNS}, got {tuple(row)}")
+        code = row["Blind ECG code"].strip()
+        if not code:
+            raise ValueError(f"line {i}: empty blind code")
+        repeat = row["Repeat ECG"].strip().lower()
+        if repeat not in _SHEET_REPEAT:
+            raise ValueError(f"{code}: Repeat ECG must be yes/no, got {row['Repeat ECG']!r}")
+        for lead in DISPLAYED_LEADS:
+            cell = row[lead].strip().lower()
+            if cell not in _SHEET_LEAD:
+                raise ValueError(f"{code}/{lead}: expected usable/unusable, got {row[lead]!r}")
+            cells = (code, source, lead, str(_SHEET_LEAD[cell]).lower(), cell, "")
+            leads.append(dict(zip(LEAD_COLUMNS, cells, strict=True)))
+        values = (
+            str(PREDICTION_SCHEMA_VERSION),
+            bench_version,
+            code,
+            source,
+            source_version,
+            source_commit,
+            str(_SHEET_REPEAT[repeat]).lower(),
+            "not_emitted",
+            "not_emitted",
+            row["Comments"].strip(),
+            "",
+            "",
+        )
+        records.append(dict(zip(RECORD_COLUMNS, values, strict=True)))
+    return records, leads
+
+
 @dataclass(frozen=True)
 class Reference:
     """The expert reference as confirmed units only.

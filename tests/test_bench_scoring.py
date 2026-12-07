@@ -14,12 +14,14 @@ from artefaux.bench_scoring import (
     RECORD_COLUMNS,
     SAP_BOOTSTRAP_SEED,
     SAP_N_RESAMPLES,
+    SHEET_COLUMNS,
     agreement_with_reference,
     confirmed_reference,
     lead_level,
     load_predictions,
     paired_comparison,
     prediction_from_coded,
+    predictions_from_sheet,
     read_prediction_dir,
     record_level,
     weighted_endpoints,
@@ -307,3 +309,56 @@ def test_weighted_endpoints_reweight_records_hand_computed():
     none_repeat = confirmed_reference({"T1-001": READER["T1-001"]}, {"T1-001": READER["T1-001"]})
     only = {"T1-001": pred["T1-001"]}
     assert weighted_endpoints(only, none_repeat, {"T1-001": 1.0})["repeat_sensitivity"] is None
+
+
+def _sheet_row(code, leads, repeat, comment="Comment: status = 0"):
+    cells = [code, *("unusable" if ld in leads else "usable" for ld in DISPLAYED_LEADS)]
+    return dict(zip(SHEET_COLUMNS, [*cells, repeat, comment], strict=True))
+
+
+def test_sheet_answers_become_schema_rows_that_load():
+    sheet = [
+        _sheet_row("T1-001", [], "no"),
+        _sheet_row("T1-002", ["V1", "V2"], "no"),
+        # A non-zero status is the program's own decision (no QRS), not a run failure.
+        _sheet_row("T1-003", [], "yes", "Comment: status = 1101"),
+        _sheet_row("T1-004", ["I"], "no"),
+    ]
+    rec, lead = predictions_from_sheet(
+        sheet,
+        source="unig_brian",
+        source_version="30.4.4",
+        source_commit="r1",
+        bench_version="1.0.0",
+    )
+    assert rec[2]["native_codes"] == "Comment: status = 1101"
+    assert all(r["error"] == "" for r in rec)
+    pred = load_predictions(rec, lead, CODES, bench_version="1.0.0")
+    assert pred["T1-002"].unusable_leads == ("V1", "V2")
+    assert pred["T1-003"].repeat_ecg and not pred["T1-003"].failed
+    assert pred["T1-003"].unusable_leads == ()
+    assert pred["T1-001"].usable_section == "not_emitted"
+    p2 = record_level(pred, REFERENCE)
+    assert p2["sensitivity"]["value"] == 1.0 and p2["specificity"]["value"] == 1.0
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [("V3", "borderline"), ("Repeat ECG", "maybe"), ("I", ""), ("Blind ECG code", " ")],
+)
+def test_sheet_rejects_values_outside_its_vocabulary(field, value):
+    row = _sheet_row("T1-001", [], "no")
+    row[field] = value
+    with pytest.raises(ValueError):
+        predictions_from_sheet(
+            [row], source="u", source_version="v", source_commit="c", bench_version="1.0.0"
+        )
+
+
+def test_sheet_rejects_unexpected_columns():
+    row = _sheet_row("T1-001", [], "no")
+    row["V7"] = "usable"
+    with pytest.raises(ValueError, match="sheet columns"):
+        predictions_from_sheet(
+            [row], source="u", source_version="v", source_commit="c", bench_version="1.0.0"
+        )
