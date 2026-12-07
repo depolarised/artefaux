@@ -127,7 +127,7 @@ def parse_not_noise(text: str) -> tuple[str, ...]:
     flags = []
     if re.search(r"revers|inverted", t):
         flags.append("lead_reversal")
-    if re.search(r"missing|absent|\bflat|no signal|not a noise problem", t):
+    if re.search(r"missing|absent|\bflat|no signal|not a noise problem|drop-?out", t):
         flags.append("missing_or_flat")
     if re.search(r"amplifier|trimmed|truncated|chopped|out of range|cut off", t):
         flags.append("amplitude_limit")

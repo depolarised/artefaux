@@ -8,6 +8,8 @@ Copyright (C) 2026 Ioannis Valasakis <tungolcild@gmail.com>
 ## Unreleased
 
 ### Changed
+- Reader coding: "dropout" / "drop-out" is a `missing_or_flat` finding (not noise), as the
+  independent coding verification of 2026-12-07 recommended. No lead or repeat value changes.
 - **T1 withdrawn before handoff (2026-10-22).** The `bench-v1.0.0` tag and `bench/v1/T1/`
   were removed; no reader or program saw T1. The comparison runs in phases on the reviewed
   sets with the readers' confirmed answers (`docs/PHASE1.md`): Phase 1 = review set 1,

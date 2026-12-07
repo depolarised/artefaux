@@ -243,3 +243,15 @@ def test_unspecified_section_is_an_override_value_only():
     assert fixed.usable_section == "unspecified"
     with pytest.raises(ValueError, match="invalid usable_section"):
         apply_overrides([response], [{**row, "value": "somewhere"}])
+
+
+def test_dropout_is_a_missing_or_flat_finding_not_noise() -> None:
+    from artefaux.review_coding import parse_not_noise
+
+    for text in (
+        "intermittent 'dropout' in v1, but readable",
+        "some dropout in V6",
+        "drop-out in V2",
+    ):
+        assert "missing_or_flat" in parse_not_noise(text), text
+    assert parse_not_noise("mild noise, drift in chest leads") == ()
