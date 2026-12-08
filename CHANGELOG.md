@@ -7,6 +7,11 @@ Copyright (C) 2026 Ioannis Valasakis <tungolcild@gmail.com>
 
 ## Unreleased
 
+### Added
+- Secondary analysis "crashed ECGs excluded" in `phase_report.py` (`crashed`,
+  `sensitivity.crashes_excluded`): records whose analysis crashed are left out of both programs,
+  with paired differences. Always secondary; the primary analysis is unchanged.
+
 ### Changed
 - Reader coding: "dropout" / "drop-out" is a `missing_or_flat` finding (not noise), as the
   independent coding verification of 2026-12-07 recommended. No lead or repeat value changes.

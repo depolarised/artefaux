@@ -23,6 +23,7 @@ import argparse
 import csv
 import json
 import math
+import re
 import statistics
 from pathlib import Path
 
@@ -85,6 +86,24 @@ def run_info(directory: Path) -> dict:
     }
 
 
+def crashed(directory: Path) -> list[str]:
+    """Records whose analysis did not complete: a run error, or a non-zero Uni-G status.
+
+    Uni-G's returned sheet carries ``status = N`` in ``native_codes``; any N other than 0 means
+    GriAnlys stopped (1101: no QRS complexes detected; 15: input format issue) and the run
+    returned a repeat call. The primary analysis scores that call as made (ADR 0018 am. 12);
+    the ``crashes_excluded`` row scores both programs without these records.
+    """
+    with (directory / "predictions_records.csv").open(newline="") as fh:
+        rows = list(csv.DictReader(fh))
+    out = []
+    for r in rows:
+        status = re.search(r"status\s*=\s*(\d+)", r.get("native_codes") or "")
+        if r["error"] or (status and int(status.group(1)) != 0):
+            out.append(r["blind_code"])
+    return sorted(out)
+
+
 def build(args) -> dict:
     weights: dict[str, float] = {}
     if getattr(args, "selection", None):  # short set 2: strata and inclusion probabilities
@@ -118,6 +137,9 @@ def build(args) -> dict:
     )
     ref_pwm, ref_dtc = confirmed_reference(pwm, pwm), confirmed_reference(dtc, dtc)
     first, second = args.sources
+    crashes = {src: crashed(args.predictions / src) for src in args.sources}
+    any_crash = sorted(set().union(*crashes.values()))
+    ref_ok = ref.restrict(c for c in codes if c not in any_crash)
     out = {
         "phase": args.phase,
         "borderline_source": sg_source,
@@ -132,6 +154,7 @@ def build(args) -> dict:
             "adjudicated": 0,
         },
         "runs": {src: run_info(args.predictions / src) for src in args.sources},
+        "crashes": crashes,
         "primary": {src: endpoints(p, ref) for src, p in preds.items()},
         "agreement": {src: agreement_with_reference(p, ref) for src, p in preds.items()},
         "paired": {f"{first}-{second}": paired_comparison(preds[first], preds[second], ref)},
@@ -140,6 +163,11 @@ def build(args) -> dict:
             "reference_DTC_alone": {src: endpoints(p, ref_dtc) for src, p in preds.items()},
             "signalguard_borderline_unusable": sg_borderline and endpoints(sg_borderline, ref),
             "failures_excluded": {src: endpoints(p, ref, itd=False) for src, p in preds.items()},
+            "crashes_excluded": {
+                "records": any_crash,
+                **{src: endpoints(p, ref_ok) for src, p in preds.items()},
+                "paired": paired_comparison(preds[first], preds[second], ref_ok),
+            },
             "reject_not_propagated": {
                 src: endpoints(p, ref, reject_propagates=False) for src, p in preds.items()
             },
@@ -300,6 +328,22 @@ def markdown(r: dict) -> str:
         lines += _endpoint_rows(f"{LABELS.get(src, src)}, failures excluded", e)
     for src, e in s["reject_not_propagated"].items():
         lines += _endpoint_rows(f"{LABELS.get(src, src)}, reject not propagated", e)
+    ce = s["crashes_excluded"]
+    for src in r["primary"]:
+        lines += _endpoint_rows(f"{LABELS.get(src, src)}, crashed ECGs excluded", ce[src])
+    crashed_text = (
+        ", ".join(f"{LABELS.get(src, src)}: {', '.join(c)}" for src, c in r["crashes"].items() if c)
+        or "none"
+    )
+    cd = ce["paired"]
+    lines += [
+        "",
+        f"Crashed ECGs (analysis did not complete; excluded from both programs in the "
+        f"crashed-ECGs rows): {crashed_text}. Paired differences without them: lead "
+        f"sensitivity {_diff(cd['lead_sensitivity'])}, lead specificity "
+        f"{_diff(cd['lead_specificity'])}, repeat sensitivity {_diff(cd['record_sensitivity'])}, "
+        f"repeat specificity {_diff(cd['record_specificity'])}.",
+    ]
     if r.get("weighted"):
         lines += [
             "",
