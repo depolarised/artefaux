@@ -34,13 +34,15 @@ def _write(path: Path, columns, rows) -> None:
         writer.writerows(rows)
 
 
-def _run_dir(root: Path, source: str, repeats: dict[str, bool]) -> None:
+def _run_dir(
+    root: Path, source: str, repeats: dict[str, bool], native: dict[str, str] | None = None
+) -> None:
     run = root / source
     run.mkdir(parents=True)
     records, leads = [], []
     for code in CODES:
         cells = ["1", PHASE, code, source, "0.1", "abc", str(repeats[code]).lower()]
-        cells += ["partial", "full", "", "", "5"]
+        cells += ["partial", "full", (native or {}).get(code, ""), "", "5"]
         records.append(dict(zip(RECORD_COLUMNS, cells, strict=True)))
         for lead in DISPLAYED_LEADS:
             label = "good"
@@ -133,3 +135,40 @@ def test_borderline_row_scores_the_signalguard_version_being_reported(tmp_path):
     row = results["sensitivity"]["signalguard_borderline_unusable"]
     assert row == results["primary"]["signalguard_v040"]
     assert "signalguard v0.4.0, borderline = unusable" in report.markdown(results)
+
+
+def test_crashes_excluded_drops_crashed_records_from_both_programs(tmp_path):
+    report = _load_report()
+    args = _args(tmp_path)
+    # Uni-G's analysis crashed on REV-003 (status 1101) and returned a repeat for it.
+    import shutil
+
+    shutil.rmtree(args.predictions / "unig")
+    _run_dir(
+        args.predictions,
+        "unig",
+        {"REV-001": False, "REV-002": False, "REV-003": True},
+        native={c: "Comment: status = 0" for c in CODES} | {"REV-003": "Comment: status = 1101"},
+    )
+    results = report.build(args)
+    assert results["crashes"] == {"signalguard": [], "unig": ["REV-003"]}
+    row = results["sensitivity"]["crashes_excluded"]
+    assert row["records"] == ["REV-003"]
+    for src in ("signalguard", "unig"):
+        assert row[src]["P2"]["specificity"]["n"] == 2  # REV-001, REV-002 kept
+        assert row[src]["P1_all"]["counts"]["tp"] + row[src]["P1_all"]["counts"]["fn"] == 0
+    # The primary analysis still scores the crash: its repeat rejects all 8 leads.
+    assert results["primary"]["unig"]["P1_all"]["counts"]["tp"] == 8
+    assert "paired" in row
+    text = report.markdown(results)
+    assert "Uni-G, crashed ECGs excluded" in text
+    assert "REV-003" in text
+
+
+def test_no_crash_means_no_crash_row_change(tmp_path):
+    report = _load_report()
+    results = report.build(_args(tmp_path))
+    assert results["crashes"] == {"signalguard": [], "unig": []}
+    row = results["sensitivity"]["crashes_excluded"]
+    assert row["records"] == []
+    assert row["signalguard"] == results["primary"]["signalguard"]

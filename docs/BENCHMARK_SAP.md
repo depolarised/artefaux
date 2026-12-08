@@ -92,6 +92,11 @@ All tables are stratified by stratum, noise type, scope, SNR and lead.
   denominators, so it is neither a positive nor a negative prediction. The record stays
   in the reference and in the other program's analysis. The paired comparisons (P1Δ,
   P2Δ) are intention-to-diagnose only in this version.
+- Crashed ECGs excluded (`crashes_excluded`). Records on which any compared program's analysis
+  did not complete (a run error, or a non-zero Uni-G `status = N`) are removed from both
+  programs, and the paired differences are recomputed. Added 2026-12-07 after Phase 1 was
+  scored (dev-log ADR 0018 am. 12), so it is outcome-dependent: always secondary, reported
+  with full CIs beside the primary result, which keeps the crash as a repeat call.
 
 ## Missing data and failures
 
