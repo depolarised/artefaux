@@ -14,7 +14,8 @@ of a superseded handoff without checking them against the newest one and the cod
 
 | Handoff | Status |
 |---------|--------|
-| [`HANDOFF_2026-10-22.md`](HANDOFF_2026-10-22.md) | **LIVE.** Phase 1 (set 1) run and scored, agreed units only, no adjudication; runners committed locally in signalguard and unigue; nothing pushed |
+| [`HANDOFF_2026-12-09.md`](HANDOFF_2026-12-09.md) | **LIVE.** EN-0001 notes through text and design panels; rules and template in out/eng-notes; signalguard PR #14 open, CI green |
+| [`HANDOFF_2026-10-22.md`](HANDOFF_2026-10-22.md) | Superseded. Phase 1 (set 1) run and scored, agreed units only, no adjudication; runners committed locally in signalguard and unigue; nothing pushed |
 
 ## Template
 
