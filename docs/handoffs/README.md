@@ -14,7 +14,8 @@ of a superseded handoff without checking them against the newest one and the cod
 
 | Handoff | Status |
 |---------|--------|
-| [`HANDOFF_2026-12-09-b.md`](HANDOFF_2026-12-09-b.md) | **LIVE.** EN-0001 Table 1 and Figure 2 made one pair (editor + BKID panel); positive-wording rule; adjudication sheet deleted; unigue runner merged; PR #15 open |
+| [`HANDOFF_2026-12-09-c.md`](HANDOFF_2026-12-09-c.md) | **LIVE.** PR #15 merged; owner decisions taken (none open); EN-0001 table/figure pair and positive-wording rule in out/eng-notes |
+| [`HANDOFF_2026-12-09-b.md`](HANDOFF_2026-12-09-b.md) | Superseded. EN-0001 Table 1 and Figure 2 made one pair (editor + BKID panel); positive-wording rule; adjudication sheet deleted; unigue runner merged; PR #15 open |
 | [`HANDOFF_2026-12-09.md`](HANDOFF_2026-12-09.md) | Superseded. EN-0001 notes through text and design panels; rules and template in out/eng-notes; signalguard PR #14 merged |
 | [`HANDOFF_2026-10-22.md`](HANDOFF_2026-10-22.md) | Superseded. Phase 1 (set 1) run and scored, agreed units only, no adjudication; runners committed locally in signalguard and unigue; nothing pushed |
 
