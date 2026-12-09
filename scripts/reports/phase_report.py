@@ -216,14 +216,61 @@ def _diff(m: dict | None) -> str:
     return f"{m['difference']:+.2f} ({m['lo']:+.2f} to {m['hi']:+.2f}){p}"
 
 
-def _endpoint_rows(name: str, e: dict) -> list[str]:
+PAIRED_KEYS = ("lead_sensitivity", "lead_specificity", "record_sensitivity", "record_specificity")
+
+
+def _winners(paired: dict, first: str, second: str) -> dict[str, str]:
+    """Paired key -> the program with the higher value, where the 95% CI of the paired difference
+    (first - second) leaves out zero. A missing or degenerate interval (lo == hi), or a record
+    measure resting on one ECG, marks nothing: no interval, no emphasis."""
+    out = {}
+    for key in PAIRED_KEYS:
+        m = paired.get(key) or {}
+        lo, hi = m.get("lo"), m.get("hi")
+        if lo is None or hi is None or lo == hi or m.get("n") == 1:
+            continue
+        if lo > 0:
+            out[key] = first
+        elif hi < 0:
+            out[key] = second
+    return out
+
+
+def _endpoint_rows(name: str, e: dict, bold: frozenset[str] = frozenset()) -> list[str]:
+    """One table row; the paired keys in ``bold`` print their estimate in bold."""
     p1, p2 = e["P1_all"], e["P2"]
     c = p1["counts"]
+
+    def cell(key: str, m: dict | None) -> str:
+        return f"**{_ci(m)}**" if key in bold else _ci(m)
+
     return [
-        f"| {name} | {_ci(p1['sensitivity'])} | {_ci(p1['specificity'])} "
-        f"| {c['tp']}/{c['fp']}/{c['fn']}/{c['tn']} | {_ci(p2['sensitivity'])} "
-        f"| {_ci(p2['specificity'])} |"
+        f"| {name} | {cell('lead_sensitivity', p1['sensitivity'])} "
+        f"| {cell('lead_specificity', p1['specificity'])} "
+        f"| {c['tp']}/{c['fp']}/{c['fn']}/{c['tn']} "
+        f"| {cell('record_sensitivity', p2['sensitivity'])} "
+        f"| {cell('record_specificity', p2['specificity'])} |"
     ]
+
+
+def _bold_rows(r_primary: dict, paired: dict, label: str = "") -> tuple[list[str], int]:
+    """Rows for both programs, bolding the better one per measure (CI leaves out zero)."""
+    first, second = r_primary
+    win = _winners(paired, first, second)
+    rows = []
+    for src, e in r_primary.items():
+        mine = frozenset(k for k, w in win.items() if w == src)
+        rows += _endpoint_rows(f"{LABELS.get(src, src)}{label}", e, mine)
+    return rows, len(win)
+
+
+def _bold_note(n_win: int) -> str:
+    if n_win:
+        return (
+            "Bold: the program with the higher value, where the 95% CI of the paired difference "
+            "leaves out zero (unadjusted)."
+        )
+    return "No 95% CI of a paired difference leaves out zero; nothing is bold."
 
 
 HEAD = (
@@ -273,9 +320,9 @@ def markdown(r: dict) -> str:
             f"| {LABELS.get(src, src)} | {info['version']} | `{info['commit'][:7]}` "
             f"| {info['n_errors']} | {_ms(info['runtime_ms_median'])} |"
         )
-    lines += ["", "## Primary endpoints (95% CI)", "", HEAD]
-    for src, e in r["primary"].items():
-        lines += _endpoint_rows(LABELS.get(src, src), e)
+    ((_, paired),) = r["paired"].items()
+    rows, n_win = _bold_rows(r["primary"], paired)
+    lines += ["", "## Primary endpoints (95% CI)", "", HEAD, *rows, "", _bold_note(n_win)]
     lines += ["", "Lead-level by lead group (sensitivity / specificity):", ""]
     lines += ["| | I, II | V1–V6 |", "|---|---|---|"]
     for src, e in r["primary"].items():
@@ -329,8 +376,10 @@ def markdown(r: dict) -> str:
     for src, e in s["reject_not_propagated"].items():
         lines += _endpoint_rows(f"{LABELS.get(src, src)}, reject not propagated", e)
     ce = s["crashes_excluded"]
-    for src in r["primary"]:
-        lines += _endpoint_rows(f"{LABELS.get(src, src)}, crashed ECGs excluded", ce[src])
+    rows, n_win_ce = _bold_rows(
+        {src: ce[src] for src in r["primary"]}, ce["paired"], ", crashed ECGs excluded"
+    )
+    lines += [*rows, "", "Crashed-ECGs rows: " + _bold_note(n_win_ce)]
     crashed_text = (
         ", ".join(f"{LABELS.get(src, src)}: {', '.join(c)}" for src, c in r["crashes"].items() if c)
         or "none"

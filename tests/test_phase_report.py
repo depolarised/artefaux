@@ -172,3 +172,54 @@ def test_no_crash_means_no_crash_row_change(tmp_path):
     row = results["sensitivity"]["crashes_excluded"]
     assert row["records"] == []
     assert row["signalguard"] == results["primary"]["signalguard"]
+
+
+def test_winners_mark_only_intervals_that_leave_out_zero():
+    report = _load_report()
+    paired = {
+        "lead_sensitivity": {"difference": 0.6, "lo": 0.4, "hi": 0.8},  # first better
+        "lead_specificity": {"difference": -0.02, "lo": -0.04, "hi": -0.01},  # second better
+        "record_sensitivity": {"difference": 0.1, "lo": -0.1, "hi": 0.3},  # includes zero
+        "record_specificity": {"difference": 0.0, "lo": 0.0, "hi": 0.0},  # one ECG / degenerate
+    }
+    assert report._winners(paired, "signalguard", "unig") == {
+        "lead_sensitivity": "signalguard",
+        "lead_specificity": "unig",
+    }
+    assert report._winners({"lead_sensitivity": {"difference": None}}, "a", "b") == {}
+
+
+def test_primary_table_bolds_the_better_program_and_says_so(tmp_path):
+    report = _load_report()
+    results = report.build(_args(tmp_path))
+    ((pair, _),) = results["paired"].items()
+    results["paired"][pair]["lead_sensitivity"].update(difference=0.5, lo=0.3, hi=0.7)
+    text = report.markdown(results)
+    primary = text.split("## Primary endpoints")[1].split("\n## ")[0]
+    sg_row = next(line for line in primary.splitlines() if line.startswith("| signalguard |"))
+    ug_row = next(line for line in primary.splitlines() if line.startswith("| Uni-G |"))
+    assert sg_row.split("|")[2].strip().startswith("**")
+    assert "**" not in ug_row
+    assert "Bold: the program with the higher value" in primary
+
+
+def test_primary_table_states_when_nothing_is_bold(tmp_path):
+    report = _load_report()
+    results = report.build(_args(tmp_path))
+    for m in next(iter(results["paired"].values())).values():
+        if isinstance(m, dict):
+            m.update(lo=-0.1, hi=0.1)
+    primary = report.markdown(results).split("## Primary endpoints")[1].split("\n## ")[0]
+    assert "**" not in primary
+    assert "No 95% CI of a paired difference leaves out zero" in primary
+
+
+def test_crash_rows_take_emphasis_from_their_own_paired_interval(tmp_path):
+    report = _load_report()
+    results = report.build(_args(tmp_path))
+    ce = results["sensitivity"]["crashes_excluded"]
+    ce["paired"]["lead_specificity"].update(difference=-0.3, lo=-0.5, hi=-0.1)
+    text = report.markdown(results)
+    row = next(line for line in text.splitlines() if line.startswith("| Uni-G, crashed ECGs"))
+    assert row.split("|")[3].strip().startswith("**")
+    assert "Crashed-ECGs rows: Bold:" in text
