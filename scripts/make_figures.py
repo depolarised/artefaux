@@ -165,18 +165,16 @@ def fig_group_severity(out: Path) -> Path:
 
 
 def _scale_bar(ax, x0: float, y0: float, *, seconds: float = 1.0, mv: float = 1.0) -> None:
-    """Calibration bar in signal units (s, mV), lower-left corner at (x0, y0)."""
+    """Scale bar in signal units (s, mV), lower-left corner at (x0, y0).
+
+    Not a paper-scale calibration pulse: these figures are not drawn at 25 mm/s, 10 mm/mV.
+    """
     ax.plot([x0, x0], [y0, y0 + mv], color=INK, lw=1.0, solid_capstyle="butt")
     ax.plot([x0, x0 + seconds], [y0, y0], color=INK, lw=1.0, solid_capstyle="butt")
-    ax.text(x0 + 0.04, y0 + mv / 2, f"{mv:g} mV", ha="left", va="center", color=INK, fontsize=8)
-    ax.text(
-        x0 + seconds / 2,
-        y0 - 0.1 * mv,
-        f"{seconds:g} s",
-        ha="center",
-        va="top",
-        color=INK,
-        fontsize=8,
+    label = dict(color=INK, fontsize=8, textcoords="offset points")
+    ax.annotate(f"{mv:g} mV", (x0, y0 + mv / 2), xytext=(3, 0), ha="left", va="center", **label)
+    ax.annotate(
+        f"{seconds:g} s", (x0 + seconds / 2, y0), xytext=(0, -2), ha="center", va="top", **label
     )
 
 
@@ -232,8 +230,6 @@ def fig_overload_example(out: Path) -> Path:
     ax.axhline(5.0, color=INK, lw=0.6, ls="--")
     ax.axhline(-5.0, color=INK, lw=0.6, ls="--")
     ax.text(t[-1], 5.0, " rail", va="bottom", ha="right", fontsize=8, color=INK)
-    ax.set_xlim(-1.6, t[-1])
-    _scale_bar(ax, x0=-1.4, y0=-4.0)
     ax.set_xlabel("time (s)")
     ax.set_ylabel("V3 (mV)")
     ax.set_title("Engineering extreme (synthetic V3): overload swing clipped at the rail")
