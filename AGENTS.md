@@ -25,7 +25,7 @@ Read `CLAUDE.md` for the generator architecture and regeneration rules. Read
 ## Confirmed review requirements
 
 - **Both review sets use overflow plots.** Use `layout="strip8"`, 25 mm/s,
-  10 mm/mV, `clip_waveform=False`, and `show_clipping_banner=False`. Allow the traces
+  10 mm/mV and `clip_waveform=False` (the strip8 default since signalpaper 0.3.1). Allow the traces
   to extend beyond their lead bands; do not clamp them or automatically reduce gain.
 - Preserve the first set's diagnostic filtering and original page/code mapping
   from `reports/artefaux_v2_ecg_review_blind.key.csv`. The second set uses raw
