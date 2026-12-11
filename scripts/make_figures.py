@@ -164,6 +164,20 @@ def fig_group_severity(out: Path) -> Path:
     return path
 
 
+def _scale_bar(ax, x0: float, y0: float, *, seconds: float = 1.0, mv: float = 1.0) -> None:
+    """Scale bar in signal units (s, mV), lower-left corner at (x0, y0).
+
+    Not a paper-scale calibration pulse: these figures are not drawn at 25 mm/s, 10 mm/mV.
+    """
+    ax.plot([x0, x0], [y0, y0 + mv], color=INK, lw=1.0, solid_capstyle="butt")
+    ax.plot([x0, x0 + seconds], [y0, y0], color=INK, lw=1.0, solid_capstyle="butt")
+    label = dict(color=INK, fontsize=8, textcoords="offset points")
+    ax.annotate(f"{mv:g} mV", (x0, y0 + mv / 2), xytext=(3, 0), ha="left", va="center", **label)
+    ax.annotate(
+        f"{seconds:g} s", (x0 + seconds / 2, y0), xytext=(0, -2), ha="center", va="top", **label
+    )
+
+
 def fig_snr_ladder(out: Path) -> Path:
     fs = 500
     parent = synthetic_parent_signal(seed=1)
@@ -189,10 +203,11 @@ def fig_snr_ladder(out: Path) -> Path:
             fontweight="bold",
         )
         offset -= step
+    _scale_bar(ax, x0=0.0, y0=offset - 0.5)
     ax.set_yticks([])
     ax.set_xlim(0, t[-1] + 1.0)
     ax.set_xlabel("time (s)")
-    ax.set_title("Real-noise SNR ladder (V1; NSTDB-style electrode motion)")
+    ax.set_title("SNR ladder: synthetic V1 parent, synthetic motion noise")
     ax.spines["left"].set_visible(False)
     ax.tick_params(length=0)
     fig.tight_layout()
@@ -217,7 +232,7 @@ def fig_overload_example(out: Path) -> Path:
     ax.text(t[-1], 5.0, " rail", va="bottom", ha="right", fontsize=8, color=INK)
     ax.set_xlabel("time (s)")
     ax.set_ylabel("V3 (mV)")
-    ax.set_title("Engineering extreme: overload swing clipped at the acquisition rail")
+    ax.set_title("Engineering extreme (synthetic V3): overload swing clipped at the rail")
     ax.legend(loc="lower right", frameon=False, fontsize=9)
     ax.tick_params(length=0)
     fig.tight_layout()

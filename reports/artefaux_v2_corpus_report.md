@@ -94,7 +94,7 @@ $\alpha = \sqrt{P_x / (P_n \cdot 10^{s/10})}$, $y = x + \alpha\,n$, with $P_x$, 
 DC-removed mean-square powers over the contaminated interval only. Both the requested and the *measured*
 SNR, and the exact NSTDB segment offset, are recorded in the label.
 
-![Real-noise SNR ladder (illustrative synthetic parent; NSTDB-style electrode motion).](../figures/snr_ladder.png)
+![SNR ladder (illustrative: synthetic V1 parent, synthetic electrode-motion noise; the corpus itself mixes real NSTDB noise).](../figures/snr_ladder.png)
 
 **4.3 Electrode-domain corruption.** Limb-electrode potentials are recovered in the RA-as-reference gauge
 (`RA = 0`, `LA = I`, `LL = II`); chest-electrode potentials as `Ck = Vk + WCT`, `WCT = (RA+LA+LL)/3`. An
@@ -258,7 +258,7 @@ Confirmed end-to-end on the local PhysioNet mirror (PTB-XL 1.0.3, MACECGDB 1.0.0
 - **Data integrity:** digital-missing (NaN) round-trips through WFDB — the affected channel reads back
   all-NaN while intact leads stay finite.
 - **Determinism:** two independent full regenerations are **byte-identical**.
-- **Quality gates:** 74 unit/integration tests pass; `ruff` + `black` clean.
+- **Quality gates:** 440 unit/integration tests pass; `ruff` + `black` clean.
 
 ---
 
