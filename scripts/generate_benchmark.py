@@ -388,7 +388,7 @@ def render_and_package(args, seeds: dict) -> None:
         )
     print(f"Rendering {len(scenes)} blinded T1 pages (raw, strip8, overflow)", flush=True)
     pdf = share / f"artefaux_bench_{BLOCK}_blind_overflow.pdf"
-    clips = render_pdf_multipage(scenes, pdf, show_clipping_banner=False, clip_waveform=False)
+    clips = render_pdf_multipage(scenes, pdf, clip_waveform=False)
     for row, clipping in zip(key, clips, strict=True):
         row["exceeds_display_band"] = bool(clipping.any_clipped)
     write_csv(args.out / "PRIVATE_blind_key.csv", key)

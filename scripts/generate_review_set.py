@@ -126,7 +126,7 @@ def render_first_overflow(args, dest: Path, key: list[dict]) -> None:
         )
     print("Rendering original 85 blinded pages with waveform overflow", flush=True)
     pdf_path = dest / "artefaux85_set1_blind_overflow.pdf"
-    render_pdf_multipage(scenes, pdf_path, show_clipping_banner=False, clip_waveform=False)
+    render_pdf_multipage(scenes, pdf_path, clip_waveform=False)
     compress_review(pdf_path, args.out)
     # Refresh the previously shared filename as well as the explicit overflow PDF.
     shutil.copy2(pdf_path, dest / "artefaux85_set1_blind.pdf")
@@ -418,7 +418,7 @@ def render_and_package(args) -> None:
         )
     print("Rendering 85 new blinded full-10-second pages with waveform overflow", flush=True)
     pdf_path = dest / "artefaux85_set2_blind_overflow.pdf"
-    clips = render_pdf_multipage(scenes, pdf_path, show_clipping_banner=False, clip_waveform=False)
+    clips = render_pdf_multipage(scenes, pdf_path, clip_waveform=False)
     for row, clipping in zip(key, clips, strict=True):
         row["any_display_clipping"] = False
         row["exceeds_display_band"] = bool(clipping.any_clipped)

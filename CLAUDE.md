@@ -61,7 +61,7 @@ dependencies, filenames, seeds, verification, and regeneration commands.
 Confirmed presentation requirements apply to both review sets:
 
 - Use **overflow** in the full-ten-second `strip8` layout at 25 mm/s and
-  10 mm/mV: `clip_waveform=False`, `show_clipping_banner=False`. The first set
+  10 mm/mV: `clip_waveform=False` (the signalpaper strip8 default since 0.3.1). The first set
   retains its diagnostic filtering; the second uses raw signals to preserve its
   localized five-second noise boundary. Preserve both blinded page/code mappings.
 - Keep **plain XLS** sheets: one column-heading row followed by the data, with
